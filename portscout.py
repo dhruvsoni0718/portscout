@@ -56,7 +56,53 @@ def scan(host, ports, threads=100, timeout=0.5):
     return results
 
 
+def parse_ports(spec):
+    """Turn '1-1024' or '22,80,443' into a sorted list of ports."""
+    ports = set()
+    for part in spec.split(","):
+        if "-" in part:
+            start, end = part.split("-")
+            ports.update(range(int(start), int(end) + 1))
+        else:
+            ports.add(int(part))
+    return sorted(p for p in ports if 1 <= p <= 65535)
+
+
+def print_report(report):
+    print(f"\nportscout report for {report['target']} ({report['ip']})")
+    print(f"Scanned {report['ports_scanned']} ports in "
+          f"{report['duration_sec']}s at {report['timestamp']}\n")
+    print(f"{'PORT':<8}{'SERVICE':<12}BANNER")
+    for r in report["open_ports"]:
+        print(f"{r['port']:<8}{r['service']:<12}{r['banner']}")
+    print(f"\n{len(report['open_ports'])} open port(s) found.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="portscout - TCP port scanner")
+    parser.add_argument("target", help="hostname or IP (only scan what you own!)")
+    parser.add_argument("-p", "--ports", default="1-1024", help="e.g. 1-1024 or 22,80")
+    parser.add_argument("-t", "--threads", type=int, default=100)
+    parser.add_argument("--timeout", type=float, default=0.5)
+    args = parser.parse_args()
+
+    ip = socket.gethostbyname(args.target)
+    ports = parse_ports(args.ports)
+
+    start = time.time()
+    open_ports = scan(ip, ports, args.threads, args.timeout)
+    duration = round(time.time() - start, 2)
+
+    report = {
+        "target": args.target,
+        "ip": ip,
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "ports_scanned": len(ports),
+        "duration_sec": duration,
+        "open_ports": open_ports,
+    }
+    print_report(report)
+
+
 if __name__ == "__main__":
-    import sys
-    found = scan(sys.argv[1], range(1, 9001), threads=int(sys.argv[2]))
-    print(found)
+    main()
