@@ -19,7 +19,18 @@ def scan_port(host, port, timeout=0.5):
     finally:
         s.close()
 
+def scan(host, ports, threads=100, timeout=0.5):
+    """Scan many ports in parallel. Returns a list of open ports."""
+    open_ports = []
+    with ThreadPoolExecutor(max_workers=threads) as pool:
+        results = pool.map(lambda p: (p, scan_port(host, p, timeout)), ports)
+        for port, is_open in results:
+            if is_open:
+                open_ports.append(port)
+    return open_ports
+
+
 if __name__ == "__main__":
-    for p in range(1, 9001):
-        if scan_port("127.0.0.1", p):
-            print("open:", p)
+    import sys
+    found = scan(sys.argv[1], range(1, 1025), threads=int(sys.argv[2]))
+    print(found)
