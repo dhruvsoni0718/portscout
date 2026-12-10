@@ -2,7 +2,8 @@
 
 import socket                                    
 import argparse                                 
-import json                                      
+import json    
+import html                                  
 import time                                      
 from concurrent.futures import ThreadPoolExecutor  
 from datetime import datetime 
@@ -77,11 +78,43 @@ def print_report(report):
         print(f"{r['port']:<8}{r['service']:<12}{r['banner']}")
     print(f"\n{len(report['open_ports'])} open port(s) found.")
 
+def write_html(report, path):
+    """Save the report as a simple HTML page."""
+    rows = ""
+    for r in report["open_ports"]:
+        rows += (f"<tr><td>{r['port']}</td><td>{html.escape(r['service'])}</td>"
+                 f"<td>{html.escape(r['banner'])}</td></tr>\n")
+    page = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>portscout report - {html.escape(report['target'])}</title>
+<style>
+  body {{ font-family: sans-serif; margin: 2em; color: #222; }}
+  table {{ border-collapse: collapse; margin-top: 1em; }}
+  th, td {{ border: 1px solid #ccc; padding: 6px 14px; text-align: left; }}
+  th {{ background: #f0f0f0; }}
+</style>
+</head>
+<body>
+<h1>portscout report</h1>
+<p><b>Target:</b> {html.escape(report['target'])} ({report['ip']})<br>
+<b>Scanned:</b> {report['ports_scanned']} ports in {report['duration_sec']}s<br>
+<b>Time:</b> {report['timestamp']}</p>
+<table>
+<tr><th>Port</th><th>Service</th><th>Banner</th></tr>
+{rows}</table>
+<p>{len(report['open_ports'])} open port(s) found.</p>
+</body>
+</html>"""
+    with open(path, "w") as f:
+        f.write(page)
 
 def main():
     parser = argparse.ArgumentParser(description="portscout - TCP port scanner")
     parser.add_argument("target", help="hostname or IP (only scan what you own!)")
     parser.add_argument("-p", "--ports", default="1-1024", help="e.g. 1-1024 or 22,80")
+    parser.add_argument("--html", help="save an HTML report to this file")
     parser.add_argument("-t", "--threads", type=int, default=100)
     parser.add_argument("--timeout", type=float, default=0.5)
     parser.add_argument("-o", "--output", help="save a JSON report to this file")
@@ -121,6 +154,9 @@ def main():
         with open(args.output, "w") as f:
             json.dump(report, f, indent=2)
         print(f"JSON report saved to {args.output}")
+    if args.html:
+        write_html(report, args.html)
+        print(f"HTML report saved to {args.html}")
 
 
 if __name__ == "__main__":
