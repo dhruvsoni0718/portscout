@@ -84,6 +84,7 @@ def main():
     parser.add_argument("-p", "--ports", default="1-1024", help="e.g. 1-1024 or 22,80")
     parser.add_argument("-t", "--threads", type=int, default=100)
     parser.add_argument("--timeout", type=float, default=0.5)
+    parser.add_argument("-o", "--output", help="save a JSON report to this file")
     args = parser.parse_args()
 
     ip = socket.gethostbyname(args.target)
@@ -101,7 +102,10 @@ def main():
         "duration_sec": duration,
         "open_ports": open_ports,
     }
-    print_report(report)
+    if args.output:
+        with open(args.output, "w") as f:
+            json.dump(report, f, indent=2)
+        print(f"JSON report saved to {args.output}")
 
 
 if __name__ == "__main__":
