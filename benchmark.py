@@ -16,7 +16,7 @@ def run_portscout(host, ports, threads):
 def run_nmap(host, spec, timing):
     start = time.time()
     out = subprocess.run(
-        ["nmap", "-sT", f"-T{timing}", "-p", spec, "--open", "-oG", "-", host],
+        ["nmap", "-sT", f"-T{timing}", "-Pn", "-p", spec, "--open", "-oG", "-", host],
         capture_output=True, text=True,
     ).stdout
     return time.time() - start, {int(p) for p in re.findall(r"(\d+)/open", out)}
