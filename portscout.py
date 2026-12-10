@@ -87,11 +87,26 @@ def main():
     parser.add_argument("-o", "--output", help="save a JSON report to this file")
     args = parser.parse_args()
 
-    ip = socket.gethostbyname(args.target)
-    ports = parse_ports(args.ports)
+    try:
+        ip = socket.gethostbyname(args.target)
+    except socket.gaierror:
+        parser.error(f"cannot resolve host: {args.target}")
+
+    try:
+        ports = parse_ports(args.ports)
+    except ValueError:
+        parser.error("invalid ports, use something like 1-1024 or 22,80,443")
+    if not ports:
+        parser.error("no valid ports (must be between 1 and 65535)")
+    if args.threads < 1:
+        parser.error("threads must be at least 1")
 
     start = time.time()
-    open_ports = scan(ip, ports, args.threads, args.timeout)
+    try:
+        open_ports = scan(ip, ports, args.threads, args.timeout)
+    except KeyboardInterrupt:
+        print("\nScan interrupted.")
+        return
     duration = round(time.time() - start, 2)
 
     report = {
